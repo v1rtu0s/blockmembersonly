@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { generateFirefoxManifest } from './build.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = path.join(rootDir, 'manifest.json');
@@ -32,6 +33,21 @@ if (!manifest.name || !manifest.version) {
 
 if (manifest.description && manifest.description.length > 132) {
   fail(`manifest.json description exceeds Chrome Web Store 132-char limit (${manifest.description.length} chars).`);
+}
+
+// Validate Firefox manifest generation
+const firefoxManifest = generateFirefoxManifest(manifest);
+if (firefoxManifest.manifest_version !== 3) {
+  fail(`Firefox manifest expected manifest_version 3, got ${firefoxManifest.manifest_version}`);
+}
+if (!firefoxManifest.browser_specific_settings?.gecko?.id) {
+  fail('Firefox manifest missing browser_specific_settings.gecko.id');
+}
+if (
+  !Array.isArray(firefoxManifest.background?.scripts) ||
+  !firefoxManifest.background.scripts.includes('src/background.js')
+) {
+  fail('Firefox manifest background.scripts must include src/background.js');
 }
 
 // Collect all file paths referenced by manifest.json

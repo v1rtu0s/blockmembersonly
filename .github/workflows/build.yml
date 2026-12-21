@@ -1,4 +1,4 @@
-name: Build Chrome Extension
+name: Build Chrome & Firefox Extension
 
 on:
   push:
@@ -43,10 +43,26 @@ jobs:
           VERSION=$(node -p "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')).version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Build extension zip
+      - name: Build extension packages (Chrome & Firefox)
         run: npm run build
 
-      - name: Upload extension zip artifact
+      - name: Upload Chrome extension zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearfeed-youtube-members-hider-chrome-zip
+          path: dist/clearfeed-youtube-members-hider-v*-chrome.zip
+          if-no-files-found: error
+
+      - name: Upload Firefox extension artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: clearfeed-youtube-members-hider-firefox-packages
+          path: |
+            dist/clearfeed-youtube-members-hider-v*-firefox.xpi
+            dist/clearfeed-youtube-members-hider-v*-firefox.zip
+          if-no-files-found: error
+
+      - name: Upload legacy zip artifact
         uses: actions/upload-artifact@v4
         with:
           name: clearfeed-youtube-members-hider-zip
@@ -59,12 +75,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.meta.outputs.version }}"
-          ZIP="dist/clearfeed-youtube-members-hider-${TAG}.zip"
+          CHROME_ZIP="dist/clearfeed-youtube-members-hider-${TAG}-chrome.zip"
+          FIREFOX_XPI="dist/clearfeed-youtube-members-hider-${TAG}-firefox.xpi"
+          FIREFOX_ZIP="dist/clearfeed-youtube-members-hider-${TAG}-firefox.zip"
+          LEGACY_ZIP="dist/clearfeed-youtube-members-hider-${TAG}.zip"
+          ASSETS=("$CHROME_ZIP" "$FIREFOX_XPI" "$FIREFOX_ZIP" "$LEGACY_ZIP")
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP" --clobber
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
             gh release edit "$TAG" --title "ClearFeed ${TAG}" --latest
           else
-            gh release create "$TAG" "$ZIP" \
+            gh release create "$TAG" "${ASSETS[@]}" \
               --title "ClearFeed ${TAG}" \
               --generate-notes \
               --latest \

@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Manifest V3 Chrome extension that hides Members-only content on YouTube.",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs all",
+    "build:chrome": "node scripts/build.mjs chrome",
+    "build:firefox": "node scripts/build.mjs firefox",
     "lint": "node scripts/lint.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
