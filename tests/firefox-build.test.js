@@ -30,7 +30,9 @@ describe('Firefox Packaging Pipeline', () => {
       expect(ffManifest.browser_specific_settings).toBeDefined();
       expect(ffManifest.browser_specific_settings.gecko).toBeDefined();
       expect(ffManifest.browser_specific_settings.gecko.id).toBe('clearfeed@v1rtu0s.github.io');
-      expect(ffManifest.browser_specific_settings.gecko.strict_min_version).toBe('109.0');
+      expect(ffManifest.browser_specific_settings.gecko.data_collection_permissions).toEqual({
+        required: ['none'],
+      });
 
       // Background scripts array instead of service_worker
       expect(ffManifest.background.scripts).toEqual(['src/background.js']);
@@ -70,6 +72,9 @@ describe('Firefox Packaging Pipeline', () => {
       // Verify unpacked manifest
       const unpackedParsed = JSON.parse(fs.readFileSync(unpackedManifest, 'utf8'));
       expect(unpackedParsed.browser_specific_settings.gecko.id).toBe('clearfeed@v1rtu0s.github.io');
+      expect(unpackedParsed.browser_specific_settings.gecko.data_collection_permissions).toEqual({
+        required: ['none'],
+      });
       expect(unpackedParsed.background.scripts).toEqual(['src/background.js']);
 
       // Inspect .xpi archive contents using JSZip
