@@ -27,11 +27,13 @@ export function generateFirefoxManifest(baseManifest) {
     scripts: [baseManifest.background?.service_worker || 'src/background.js'],
   };
 
-  // Required gecko settings for Firefox MV3 extension ID
+  // Required gecko settings for Firefox MV3 extension ID and AMO data consent policy
   firefoxManifest.browser_specific_settings = {
     gecko: {
       id: 'clearfeed@v1rtu0s.github.io',
-      strict_min_version: '109.0',
+      data_collection_permissions: {
+        required: ['none'],
+      },
     },
   };
 

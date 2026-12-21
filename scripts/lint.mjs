@@ -49,6 +49,11 @@ if (
 ) {
   fail('Firefox manifest background.scripts must include src/background.js');
 }
+if (
+  !firefoxManifest.browser_specific_settings?.gecko?.data_collection_permissions?.required
+) {
+  fail('Firefox manifest missing data_collection_permissions');
+}
 
 // Collect all file paths referenced by manifest.json
 const referencedPaths = new Set();
