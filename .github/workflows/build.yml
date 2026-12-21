@@ -34,6 +34,9 @@ jobs:
       - name: Validate manifest & syntax
         run: npm run lint
 
+      - name: Run automated test suite
+        run: npm test
+
       - name: Read version from manifest.json
         id: meta
         run: |

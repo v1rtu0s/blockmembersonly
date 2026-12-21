@@ -132,6 +132,8 @@
   let config = { ...DEFAULT_CONFIG };
   let scanTimer = null;
   let lastReportedCount = -1;
+  let observer = null;
+  let periodicTimer = null;
 
   function normalizeText(value) {
     return String(value || '')
@@ -380,7 +382,7 @@
 
     scanPage();
 
-    const observer = new MutationObserver((mutations) => {
+    observer = new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === 'childList' && (m.addedNodes.length > 0 || m.removedNodes.length > 0)) {
           scheduleScan();
@@ -402,7 +404,7 @@
     }
 
     // Lightweight periodic rescan for recycled YouTube SPA nodes
-    window.setInterval(() => {
+    periodicTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         scanPage();
       }
@@ -414,22 +416,86 @@
     window.addEventListener('popstate', scheduleScan);
 
     // Live updates from popup without reloading YouTube
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== 'sync') return;
-      for (const [key, change] of Object.entries(changes)) {
-        config[key] = change.newValue;
-      }
-      lastReportedCount = -1;
-      scanPage();
-    });
+    if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.addListener) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'sync') return;
+        for (const [key, change] of Object.entries(changes)) {
+          config[key] = change.newValue;
+        }
+        lastReportedCount = -1;
+        scanPage();
+      });
+    }
 
     // Respond to popup status queries with a fresh scan
-    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      if (message && (message.type === 'CLEARFEED_GET_STATUS' || message.type === 'CLEARFEED_RESCAN')) {
-        const count = scanPage();
-        sendResponse({ count, url: window.location.href });
+    if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage?.addListener) {
+      chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+        if (message && (message.type === 'CLEARFEED_GET_STATUS' || message.type === 'CLEARFEED_RESCAN')) {
+          const count = scanPage();
+          sendResponse({ count, url: window.location.href });
+        }
+      });
+    }
+  }
+
+  const clearfeedApi = {
+    DEFAULT_CONFIG,
+    ENGLISH_PHRASES,
+    ALL_LANGUAGE_PHRASES,
+    VIDEO_CONTAINERS,
+    SHORTS_AND_POST_CONTAINERS,
+    SHELF_CONTAINERS,
+    HIDDEN_SHELF_SELECTOR,
+    DIRECT_BADGE_SELECTORS,
+    BADGE_TEXT_CONTAINERS,
+    TITLE_OR_DESC_SELECTOR,
+    normalizeText,
+    normalizeChannel,
+    getCurrentSurface,
+    shouldFilterSurface,
+    extractChannelIdentifiers,
+    isChannelAllowlisted,
+    isMembersOnlyCard,
+    isMembersOnlyShelf,
+    clearElementState,
+    applyCardState,
+    reportCount,
+    scanPage,
+    scheduleScan,
+    getConfig: () => ({ ...config }),
+    setConfig: (newConfig) => {
+      config = { ...config, ...newConfig };
+    },
+    resetConfig: () => {
+      if (scanTimer !== null) {
+        window.clearTimeout(scanTimer);
+        scanTimer = null;
       }
-    });
+      config = { ...DEFAULT_CONFIG };
+      lastReportedCount = -1;
+    },
+    getLastReportedCount: () => lastReportedCount,
+    getObserver: () => observer,
+    getScanTimer: () => scanTimer,
+    init,
+    destroy: () => {
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      if (periodicTimer) {
+        window.clearInterval(periodicTimer);
+        periodicTimer = null;
+      }
+      if (scanTimer) {
+        window.clearTimeout(scanTimer);
+        scanTimer = null;
+      }
+    }
+  };
+
+  if (typeof window !== 'undefined') {
+    window.__clearfeed = clearfeedApi;
   }
 
   init();
